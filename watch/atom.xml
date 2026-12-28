@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>invasive-arrivals watch: candidate first national records of invasive species</title>
+<id>tag:munimtech.com,2026:invasive-arrivals:watch</id>
+<updated>2026-12-10T05:11:11Z</updated>
+<link rel="self" href="https://raw.githubusercontent.com/munimtechnologies/invasive-arrivals/main/watch/atom.xml"/>
+<author><name>MV2 of Munim, Inc.</name><email>mv2@munimtech.com</email></author>
+<rights>CC BY 4.0 (feed); GBIF records keep their own licences</rights>
+</feed>
