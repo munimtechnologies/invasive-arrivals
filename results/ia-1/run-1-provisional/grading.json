@@ -1,0 +1,37 @@
+{
+  "completeness": {
+    "complete": false,
+    "problems": [
+      "facet failures 231 of 5082 exceed 2%"
+    ]
+  },
+  "screen": {
+    "strong_pairs": 0,
+    "H1": {
+      "value": 0,
+      "rule": "200 <= strong pairs <= 4000",
+      "verdict": "FAIL"
+    },
+    "H2": {
+      "value": "0/0",
+      "share": null,
+      "rule": "share with an iNaturalist research-grade record >= 50%",
+      "verdict": "FAIL"
+    },
+    "H3": {
+      "value": {
+        "Plantae": 0,
+        "Animalia": 0
+      },
+      "all_kingdoms": {},
+      "rule": "Plantae strong pairs > Animalia strong pairs",
+      "verdict": "FAIL"
+    },
+    "consistency_problems": []
+  },
+  "sample_check": {
+    "reproduces": true,
+    "size": 0,
+    "expected_size": 0
+  }
+}

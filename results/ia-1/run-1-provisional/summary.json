@@ -1,0 +1,50 @@
+{
+  "started": "2026-12-09T19:32:55Z",
+  "recent_years": [
+    2025,
+    2026
+  ],
+  "sample_seed": 20261117,
+  "sample_size": 60,
+  "probe": {
+    "name": "Halyomorpha halys",
+    "match": {
+      "species_key": "4485843",
+      "species": "Halyomorpha halys",
+      "kingdom": "Animalia",
+      "class": "Insecta",
+      "match_type": "EXACT"
+    },
+    "countries_all_time": 82
+  },
+  "griis": {
+    "datasets_found": 381,
+    "parsed": 381,
+    "failed": [],
+    "countries": 222,
+    "invasive_binomials": 5588
+  },
+  "species": {
+    "matched": 5082,
+    "unmatched_names": 103
+  },
+  "facets": {
+    "species_screened": 5082,
+    "failures": 231,
+    "raw_candidate_pairs": 5072
+  },
+  "results": {
+    "pairs_with_qualifying_record": 0,
+    "H1_strong_pairs": 0,
+    "H2_share_strong_with_inaturalist": null,
+    "H3_strong_by_kingdom": {},
+    "strong_species": 0,
+    "strong_top_countries": {},
+    "verification_sample_size": 0
+  },
+  "http": {
+    "calls": 20565,
+    "failures": 1026
+  },
+  "finished": "2026-12-10T04:13:11Z"
+}

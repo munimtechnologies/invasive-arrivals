@@ -1,0 +1,8 @@
+# IA-1 grading (grade_ia1.py)
+
+Run complete: NO (facet failures 231 of 5082 exceed 2%)
+- H1: FAIL (0; rule: 200 <= strong pairs <= 4000)
+- H2: FAIL (0/0; rule: share with an iNaturalist research-grade record >= 50%)
+- H3: FAIL ({'Plantae': 0, 'Animalia': 0}; rule: Plantae strong pairs > Animalia strong pairs)
+- verification sample reproduces from candidates.csv: yes (0 pairs)
+wrote 0 rows to <run>/ia-1/verification.csv

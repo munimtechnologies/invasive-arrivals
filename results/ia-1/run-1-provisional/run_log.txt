@@ -1,0 +1,15 @@
+2026-12-09T19:32:59Z GRIIS checklist datasets: 381
+2026-12-09T19:36:04Z parsed 381 checklists; 5588 invasive-flagged binomials
+2026-12-09T19:54:48Z matched 5082 accepted species (103 names unmatched)
+2026-12-09T19:54:50Z facets 0/5082; raw candidate pairs so far 0
+2026-12-09T20:00:13Z facets 500/5082; raw candidate pairs so far 570
+2026-12-09T20:05:45Z facets 1000/5082; raw candidate pairs so far 1064
+2026-12-09T20:11:09Z facets 1500/5082; raw candidate pairs so far 1646
+2026-12-09T20:16:39Z facets 2000/5082; raw candidate pairs so far 2139
+2026-12-09T20:22:50Z facets 2500/5082; raw candidate pairs so far 2650
+2026-12-09T20:27:33Z facets 3000/5082; raw candidate pairs so far 3158
+2026-12-09T21:11:43Z facets 3500/5082; raw candidate pairs so far 3658
+2026-12-09T22:36:02Z facets 4500/5082; raw candidate pairs so far 4524
+2026-12-09T23:15:58Z facets 5000/5082; raw candidate pairs so far 4962
+2026-12-09T23:23:02Z raw candidate pairs: 5072
+2026-12-10T04:13:11Z done: {"pairs_with_qualifying_record": 0, "H1_strong_pairs": 0, "H2_share_strong_with_inaturalist": null, "H3_strong_by_kingdom": {}, "strong_species": 0, "strong_top_countries": {}, "verification_sample_size": 0}

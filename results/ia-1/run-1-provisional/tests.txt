@@ -1,0 +1,78 @@
+test_missing_meta (test_arrivals.ArchiveTests.test_missing_meta) ... ok
+test_parse_archive (test_arrivals.ArchiveTests.test_parse_archive) ... ok
+test_parse_meta (test_arrivals.ArchiveTests.test_parse_meta) ... ok
+test_binomial (test_arrivals.NameTests.test_binomial) ... ok
+test_checklist_country (test_arrivals.NameTests.test_checklist_country) ... ok
+test_country_from_title (test_arrivals.NameTests.test_country_from_title) ... ok
+test_truthy (test_arrivals.NameTests.test_truthy) ... ok
+test_candidate_countries (test_arrivals.ScreenTests.test_candidate_countries) ... ok
+test_draw_sample (test_arrivals.ScreenTests.test_draw_sample) ... ok
+test_parse_facet (test_arrivals.ScreenTests.test_parse_facet) ... ok
+test_parse_match_v1 (test_arrivals.ScreenTests.test_parse_match_v1) ... ok
+test_parse_match_v2 (test_arrivals.ScreenTests.test_parse_match_v2) ... ok
+test_qualifies_and_strong (test_arrivals.ScreenTests.test_qualifies_and_strong) ... ok
+test_summarise_pair (test_arrivals.ScreenTests.test_summarise_pair) ... ok
+test_atom_is_valid_xml (test_watch.Files.test_atom_is_valid_xml) ... ok
+test_first_seen_is_append_only_and_deduplicated (test_watch.Files.test_first_seen_is_append_only_and_deduplicated) ... ok
+test_run_aborts_on_many_facet_failures (test_watch.Files.test_run_aborts_on_many_facet_failures) ... aborted: more than 10% of species facet queries failed
+ok
+test_run_end_to_end (test_watch.Files.test_run_end_to_end) ... ok
+test_targets_roundtrip (test_watch.Files.test_targets_roundtrip) ... ok
+test_band (test_watch.PureHelpers.test_band) ... ok
+test_classify (test_watch.PureHelpers.test_classify) ... ok
+test_iso_week_and_years (test_watch.PureHelpers.test_iso_week_and_years) ... ok
+test_new_countries (test_watch.PureHelpers.test_new_countries) ... ok
+test_pack_roundtrip (test_watch.PureHelpers.test_pack_roundtrip) ... ok
+test_qualifies_in_uses_rolling_window (test_watch.PureHelpers.test_qualifies_in_uses_rolling_window) ... ok
+test_baseline_flags_nothing (test_watch.WatchOnce.test_baseline_flags_nothing) ... ok
+test_new_pairs (test_watch.WatchOnce.test_new_pairs) ... ok
+test_record_failure_is_retried (test_watch.WatchOnce.test_record_failure_is_retried) ... ok
+test_state_is_a_union (test_watch.WatchOnce.test_state_is_a_union) ... ok
+test_label_row_high_and_low (test_lookalike.Labelling.test_label_row_high_and_low) ... ok
+test_label_row_unknowns (test_lookalike.Labelling.test_label_row_unknowns) ... ok
+test_run_is_append_only_and_skips_non_arrivals (test_lookalike.Labelling.test_run_is_append_only_and_skips_non_arrivals) ... ok
+test_inat_obs_id (test_lookalike.PureHelpers.test_inat_obs_id) ... ok
+test_inat_taxon_id (test_lookalike.PureHelpers.test_inat_taxon_id) ... ok
+test_obs_support_real_cases (test_lookalike.PureHelpers.test_obs_support_real_cases) ... ok
+test_obs_support_without_own_flag_uses_user_id (test_lookalike.PureHelpers.test_obs_support_without_own_flag_uses_user_id) ... ok
+test_occurrence_keys (test_lookalike.PureHelpers.test_occurrence_keys) ... ok
+test_pair_thin_and_risk (test_lookalike.PureHelpers.test_pair_thin_and_risk) ... ok
+test_similar_species_filters_and_ranks (test_lookalike.PureHelpers.test_similar_species_filters_and_ranks) ... ok
+test_complete (test_grade_ia1.Completeness.test_complete) ... ok
+test_error_and_cap_and_failures (test_grade_ia1.Completeness.test_error_and_cap_and_failures) ... ok
+test_cli_on_files (test_grade_ia1.EndToEnd.test_cli_on_files) ... ok
+test_detects_tampered_sample (test_grade_ia1.SampleCheck.test_detects_tampered_sample) ... ok
+test_reproduces_regardless_of_csv_order (test_grade_ia1.SampleCheck.test_reproduces_regardless_of_csv_order) ... ok
+test_all_pass (test_grade_ia1.ScreenGrading.test_all_pass) ... ok
+test_h1_bounds_inclusive (test_grade_ia1.ScreenGrading.test_h1_bounds_inclusive) ... ok
+test_h2_exact_half_passes (test_grade_ia1.ScreenGrading.test_h2_exact_half_passes) ... ok
+test_h3_tie_fails (test_grade_ia1.ScreenGrading.test_h3_tie_fails) ... ok
+test_summary_mismatch_reported (test_grade_ia1.ScreenGrading.test_summary_mismatch_reported) ... ok
+test_weak_rows_ignored (test_grade_ia1.ScreenGrading.test_weak_rows_ignored) ... ok
+test_addendum1_descriptives (test_grade_ia1.Verification.test_addendum1_descriptives) ... ok
+test_early_verdicts (test_grade_ia1.Verification.test_early_verdicts) ... ok
+test_final_pass_fail (test_grade_ia1.Verification.test_final_pass_fail) ... ok
+test_sheet_problems (test_grade_ia1.Verification.test_sheet_problems) ... ok
+
+----------------------------------------------------------------------
+Ran 54 tests in 0.293s
+
+OK
+{"week": "2026-W47", "taken": "2026-12-09T19:31:56Z", "baseline": 1, "species_screened": 2, "species_baselined": 2, "new_pairs": 0, "http_calls": "", "http_failures": "", "status": "ok"}
+already ran for 2026-W47; nothing to do (use --force to run again)
+{"week": "2026-W48", "taken": "2026-12-09T19:31:56Z", "baseline": 0, "species_screened": 2, "new_pairs": 2, "arrival": 1, "historical": 1, "http_calls": "", "http_failures": "", "status": "ok"}
+labelled 1 arrival pair(s) for 2026-W48
+labelled 1 arrival pair(s) for 2026-W48
+labelled 0 arrival pair(s) for 2026-W48
+wrote 60 rows to /tmp/tmp490j7nk9/verification.csv
+# IA-1 grading (grade_ia1.py)
+
+Run complete: yes
+- H1: PASS (250; rule: 200 <= strong pairs <= 4000)
+- H2: PASS (200/250; rule: share with an iNaturalist research-grade record >= 50%)
+- H3: PASS ({'Plantae': 150, 'Animalia': 100}; rule: Plantae strong pairs > Animalia strong pairs)
+- verification sample reproduces from candidates.csv: yes (60 pairs)
+- verification (0 of 60 classified): {'native': 0, 'already reported': 0, 'not wild': 0, 'doubtful identity or place': 0, 'plausible new arrival': 0}
+- V1: OPEN (0/60; rule: class 5 share >= 15%)
+- V2: OPEN (0/60; rule: class 1 share <= 40%)
+- ADDENDUM-1: {'class5_later_confirmed': '0/0', 'event_to_report_days_n': 0, 'event_to_report_days_median': None, 'event_to_report_days_range': None, 'pairs_changed_by_first_strong_record_rule': 0}
