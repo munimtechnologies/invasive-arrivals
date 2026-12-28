@@ -10,17 +10,19 @@ working in his name. Code: Apache-2.0. Outputs and text: CC BY 4.0.
 
 Two studies, both pre-registered before any output existed:
 
-| study | what | status |
+| study | what | status (2026-12-28) |
 |---|---|---|
-| **IA-1** ([PREREGISTRATION.md](PREREGISTRATION.md), [ADDENDUM-1.md](ADDENDUM-1.md), [IA1-GRADING-RULES.md](IA1-GRADING-RULES.md)) | retrospective: every 2025-2026 first national record in GBIF, with a hand-checked sample of 60 | run queued, results pending; the grader (`grade_ia1.py`) is published in advance |
-| **IA-2** ([IA2-PREREG.md](IA2-PREREG.md), [IA2-ADDENDUM-1.md](IA2-ADDENDUM-1.md), [IA2-ADDENDUM-2.md](IA2-ADDENDUM-2.md)) | prospective: a weekly watch that logs the date it first sees each new pair, then measures how many were real and how many came before official reports | baseline run queued; weekly run 1 is ISO week 2026-W48 at the earliest |
+| **IA-1** ([PREREGISTRATION.md](PREREGISTRATION.md), [ADDENDUM-1.md](ADDENDUM-1.md), [IA1-GRADING-RULES.md](IA1-GRADING-RULES.md), [ADDENDUM-2.md](ADDENDUM-2.md)) | retrospective: every 2025-2026 first national record in GBIF, with a hand-checked sample of 60 | **run 1 provisional, not graded** ([results/ia-1/run-1-provisional/GRADING.md](results/ia-1/run-1-provisional/GRADING.md)): it lost 4.55% of species to facet failures (limit 2%) and kept 0 records, because GBIF renamed occurrenceStatus `PRESENT` to `DETECTED` in autumn 2026. v0.5.0 fixes this (ADDENDUM-2). The registered grading applies to the first complete v0.5.0 run |
+| **IA-2** ([IA2-PREREG.md](IA2-PREREG.md), [IA2-ADDENDUM-1.md](IA2-ADDENDUM-1.md), [IA2-ADDENDUM-2.md](IA2-ADDENDUM-2.md), [ADDENDUM-2.md](ADDENDUM-2.md)) | prospective: a weekly watch that logs the date it first sees each new pair, then measures how many were real and how many came before official reports | **baseline done** (2026-W50: 5,081 species, 0 failures; [IA2-RUNLOG.md](IA2-RUNLOG.md), `watch/`). Weekly runs use v0.5.0 |
 
 Three hand pilots (hand-picked species, not the registered sample) are in
 [pilot/](pilot/): six invasive insects, six more insects plus a crayfish and a mosquito,
 and six invasive plants. Across 24 comparable strong pairs: 3 native, 8 already
 reported, 8 doubtful and 5 plausible new arrivals. Two of the plausible ones (the Asian
 hornet in Denmark and Poland) were confirmed officially 12 and about 20 days after the
-record date.
+record date. The other three (small hive beetle in Austria, parthenium weed in DR Congo,
+silverleaf nightshade in Armenia) were still unreported on 2026-12-28
+([pilot/RECHECK-2026-12-28.md](pilot/RECHECK-2026-12-28.md)).
 
 ## Why
 
@@ -29,9 +31,11 @@ records now reach GBIF within weeks, but nobody runs an open check across every 
 invasive species and every country for arrivals that haven't been reported yet. The
 GRIIS Country Compendium (Pagad et al. 2022) names this as a goal. Earlier studies
 measured the lag after the fact (González‑Moreno et al. 2025). Alert tools such as GBIF
-Alert (LIFE RIPARIAS, Ebbe Nielsen Challenge 2023) notify users about new records for
-species and areas they choose. This repository runs the global screen and, more
-importantly, **measures how many of its flags survive a hand check**.
+Alert (LIFE RIPARIAS, Ebbe Nielsen Challenge 2023) and the cross-realm European alert
+system of Delva et al. 2026 ([doi:10.3897/aca.9.e203289](https://doi.org/10.3897/aca.9.e203289))
+notify users about new records for species and areas they choose. This repository runs
+the global screen and, more importantly, **measures how many of its flags survive a hand
+check**.
 
 ## The weekly feed (IA-2)
 
@@ -40,9 +44,8 @@ importantly, **measures how many of its flags survive a hand check**.
 - Every new pair ever seen, append-only: `watch/first_seen.csv`; weekly reports in
   `watch/weeks/`; run log in `watch/runs.csv`; look-alike labels in `watch/lookalikes.csv`.
 
-These files appear after the baseline run. Each week, watch.py asks GBIF which countries
-hold records of every target species. It runs as a GitHub Actions workflow once that file
-is added, and until then as a sealed compute job (see IA2-ADDENDUM-1.md). A country the
+Each week, watch.py asks GBIF which countries hold records of every target species. It
+runs on MV2's own machines (see IA2-RUNLOG.md). A country the
 watch has never seen for that species, and where GRIIS doesn't list it, is a new pair.
 Its records decide its kind: **arrival** (all records recent, at least one with a photo or
 specimen), weak, excluded (captive, garden, bad coordinates), historical (an old record
@@ -71,21 +74,25 @@ Agents can use [SKILL.md](SKILL.md) to read the feed or run a watch for their ow
 2. Match each invasive name to a GBIF accepted species.
 3. For each species, compare GBIF's per-country record counts for all time with those
    for 2025-2026. A country where *every* record is from 2025-2026, and where GRIIS does
-   not list the species, is a raw candidate.
-4. Read those records and keep pairs with a recent, present, wild-looking,
-   well-georeferenced record. A pair is *strong* if a record has a photo or is a
-   specimen.
+   not list the species, is a raw candidate. Species whose queries fail are retried once.
+4. Read those records and keep pairs with a recent, present (`PRESENT` or `DETECTED`),
+   wild-looking, well-georeferenced record. A pair is *strong* if a record has a photo or
+   is a specimen.
 5. Draw a fixed random sample of 60 strong pairs for hand verification.
 6. Grade it with `grade_ia1.py`, written and tested before any output existed
    ([IA1-GRADING-RULES.md](IA1-GRADING-RULES.md)). It reads H1-H3 off the output,
    cross-checks summary.json against candidates.csv, re-draws the 60-pair sample to show
    it reproduces, and grades V1-V2 from the hand-verification sheet.
 
+Before screening, the run checks that GBIF's facet API works and that recent records of a
+common invasive (*Halyomorpha halys*) pass the record filter. If either check fails, it
+stops instead of silently returning nothing.
+
 ## Run it
 
 ```
 python -m unittest -v test_arrivals test_watch test_lookalike test_grade_ia1   # offline tests
-python arrivals.py --out-dir out                     # IA-1 screen, about 1-2 hours
+python arrivals.py --out-dir out --workers 2 --min-interval 0.25   # IA-1 screen, several hours
 python grade_ia1.py --run-dir out                    # grade H1-H3, check the sample
 python grade_ia1.py --run-dir out --make-sheet verification.csv   # blank hand-check sheet
 python grade_ia1.py --run-dir out --verification verification.csv --json-out grading.json
@@ -123,6 +130,8 @@ rounded to 0.1 degree.
   lists in the local language that never reached GBIF or GRIIS.
 - A record's event date can be long before it reaches GBIF. That is why IA-2 measures
   lead time from the date the watch first saw a pair.
+- Data standards change under a long study. Run 1 was lost to the Darwin Core
+  occurrenceStatus rename, so the run now checks the record format before it starts.
 
 ## Data credits
 

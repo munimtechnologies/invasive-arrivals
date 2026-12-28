@@ -13,7 +13,9 @@ the species in that country dated 2025-2026, holds NO record of it there from an
 earlier date (or undated), and no GRIIS checklist for that country lists it.
 
 By MV2 of Munim, Inc. (mv2@munimtech.com). Made with AI agents. Python stdlib only.
-See PREREGISTRATION.md for the hypotheses this run is graded against.
+See PREREGISTRATION.md for the hypotheses this run is graded against, and
+ADDENDUM-2.md for the v0.5.0 changes (GBIF's occurrenceStatus rename, a record
+probe and one retry pass for failed facet queries).
 """
 
 import argparse
@@ -22,6 +24,7 @@ import csv
 import http.client
 import io
 import json
+import os
 import random
 import re
 import sys
@@ -41,6 +44,13 @@ RECENT_YEARS = (2025, 2026)
 SAMPLE_SEED = 20261117
 SAMPLE_SIZE = 60
 PROBE_NAME = "Halyomorpha halys"
+RETRY_PAUSE_SECONDS = 60
+RETRY_TIMEOUT_SECONDS = 300
+
+# Darwin Core renamed occurrenceStatus present/absent to detected/notDetected
+# (ratified 2026); GBIF's API now returns DETECTED / NOT_DETECTED. Both names of
+# "present" count; everything else (ABSENT, NOT_DETECTED, ...) does not.
+PRESENT_STATUS = frozenset({"PRESENT", "DETECTED"})
 
 BAD_ISSUES = frozenset({
     "ZERO_COORDINATE", "COORDINATE_INVALID", "COORDINATE_OUT_OF_RANGE",
@@ -261,7 +271,7 @@ def concept(value):
 
 def qualifies(rec):
     """A recent, present, wild-looking, well-georeferenced record."""
-    if str(rec.get("occurrenceStatus") or "PRESENT").upper() != "PRESENT":
+    if str(rec.get("occurrenceStatus") or "PRESENT").upper() not in PRESENT_STATUS:
         return False
     if str(rec.get("basisOfRecord") or "").upper() in BAD_BASIS:
         return False
@@ -359,6 +369,46 @@ def summarise_pair(species, country, records):
     }
 
 
+def screen_facets(keys, fetch, workers=4, pause=RETRY_PAUSE_SECONDS, sleep=time.sleep,
+                  progress=None, retry_fetch=None):
+    """Country facets (all time, recent) for every key, with ONE retry pass (ADDENDUM-2).
+
+    fetch(key) -> (all_counts or None, recent_counts or None).
+    Returns (results {key: (all, recent)} in key order, first_pass_failures, failures):
+    a key that fails the first pass is retried once, one at a time, after `pause`
+    seconds, with `retry_fetch` (default: fetch; the run uses a longer timeout);
+    `failures` counts the keys that still failed and is what the IA1-GRADING-RULES
+    2% completeness rule reads.
+    """
+    retry_fetch = retry_fetch or fetch
+    results, failed = {}, []
+    with ThreadPoolExecutor(workers) as pool:
+        for i, (key, (all_c, rec_c)) in enumerate(zip(keys, pool.map(fetch, keys))):
+            if all_c is None or rec_c is None:
+                failed.append(key)
+            else:
+                results[key] = (all_c, rec_c)
+            if progress and i % 500 == 0:
+                progress(i, len(keys))
+    first_pass = len(failed)
+    still = 0
+    if failed:
+        sleep(pause)
+        for key in failed:
+            all_c, rec_c = retry_fetch(key)
+            if all_c is None or rec_c is None:
+                still += 1
+            else:
+                results[key] = (all_c, rec_c)
+    ordered = {k: results[k] for k in keys if k in results}
+    return ordered, first_pass, still
+
+
+def probe_qualifying(records):
+    """Number of records in a probe page that pass qualifies() (ADDENDUM-2 guard)."""
+    return sum(1 for r in records or [] if qualifies(r))
+
+
 # ----------------------------------------------------------------- network layer
 
 class Http:
@@ -450,11 +500,11 @@ def match_name(http, name, kingdom):
     return parse_match(resp)
 
 
-def country_facets(http, species_key, recent):
+def country_facets(http, species_key, recent, timeout=90):
     params = {"taxonKey": species_key, "facet": "country", "facetLimit": 400, "limit": 0}
     if recent:
         params["year"] = f"{RECENT_YEARS[0]},{RECENT_YEARS[-1]}"
-    resp = http.get(f"{API}/occurrence/search?{urllib.parse.urlencode(params)}")
+    resp = http.get(f"{API}/occurrence/search?{urllib.parse.urlencode(params)}", timeout=timeout)
     if resp is None:
         return None
     return parse_facet(resp)
@@ -462,6 +512,13 @@ def country_facets(http, species_key, recent):
 
 def pair_records(http, species_key, country):
     params = {"taxonKey": species_key, "country": country, "limit": 300}
+    resp = http.get(f"{API}/occurrence/search?{urllib.parse.urlencode(params)}")
+    return (resp or {}).get("results") or []
+
+
+def probe_records(http, species_key):
+    params = {"taxonKey": species_key, "year": f"{RECENT_YEARS[0]},{RECENT_YEARS[-1]}",
+              "limit": 300}
     resp = http.get(f"{API}/occurrence/search?{urllib.parse.urlencode(params)}")
     return (resp or {}).get("results") or []
 
@@ -486,17 +543,26 @@ def log(out_dir, msg):
 def run(out_dir, workers=4, max_species=0, min_interval=0.2):
     started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     http = Http(min_interval=min_interval)
-    summary = {"started": started, "recent_years": list(RECENT_YEARS),
+    summary = {"started": started, "code_version": "0.5.0", "recent_years": list(RECENT_YEARS),
                "sample_seed": SAMPLE_SEED, "sample_size": SAMPLE_SIZE}
 
-    # 0. probe: the facet API must behave as assumed, or we stop.
+    # 0. probe: the facet API must behave as assumed, and recent records of a
+    #    common invasive must pass qualifies() (ADDENDUM-2), or we stop.
     probe = match_name(http, PROBE_NAME, "Animalia")
     probe_facets = country_facets(http, probe["species_key"], recent=False) if probe else None
+    probe_recs = probe_records(http, probe["species_key"]) if probe else []
     summary["probe"] = {"name": PROBE_NAME, "match": probe,
-                        "countries_all_time": len(probe_facets or {})}
+                        "countries_all_time": len(probe_facets or {}),
+                        "recent_records_read": len(probe_recs),
+                        "recent_records_qualifying": probe_qualifying(probe_recs)}
     if not probe or not probe_facets or len(probe_facets) < 10:
         summary["error"] = "probe failed: GBIF match or facet API not as expected"
-        json.dump(summary, open(f"{out_dir}/summary.json", "w"), indent=2)
+    elif not probe_recs or probe_qualifying(probe_recs) == 0:
+        summary["error"] = ("probe failed: no recent record of the probe species passes "
+                            "qualifies(); GBIF record format changed?")
+    if summary.get("error"):
+        with open(f"{out_dir}/summary.json", "w", encoding="utf-8") as fh:
+            json.dump(summary, fh, indent=2)
         log(out_dir, summary["error"])
         return 2
 
@@ -573,23 +639,27 @@ def run(out_dir, workers=4, max_species=0, min_interval=0.2):
     if max_species:
         keys = keys[:max_species]
 
-    # 3. Country facets, all time vs recent.
-    def facets(key):
-        return key, country_facets(http, key, False), country_facets(http, key, True)
+    # 3. Country facets, all time vs recent, with one retry pass (ADDENDUM-2).
+    def fetch(key):
+        return country_facets(http, key, False), country_facets(http, key, True)
 
-    pairs, facet_failures = [], 0
-    with ThreadPoolExecutor(workers) as pool:
-        for i, (key, all_c, rec_c) in enumerate(pool.map(facets, keys)):
-            if all_c is None or rec_c is None:
-                facet_failures += 1
-                continue
-            for cc in candidate_countries(all_c, rec_c, species[key]["listed_in"]):
-                pairs.append((key, cc))
-            if i % 500 == 0:
-                log(out_dir, f"facets {i}/{len(keys)}; raw candidate pairs so far {len(pairs)}")
+    def fetch_patiently(key):
+        return (country_facets(http, key, False, timeout=RETRY_TIMEOUT_SECONDS),
+                country_facets(http, key, True, timeout=RETRY_TIMEOUT_SECONDS))
+
+    facet_results, first_pass_failures, facet_failures = screen_facets(
+        keys, fetch, workers,
+        progress=lambda i, n: log(out_dir, f"facets {i}/{n}"),
+        retry_fetch=fetch_patiently)
+    pairs = []
+    for key, (all_c, rec_c) in facet_results.items():
+        for cc in candidate_countries(all_c, rec_c, species[key]["listed_in"]):
+            pairs.append((key, cc))
     summary["facets"] = {"species_screened": len(keys), "failures": facet_failures,
+                         "first_pass_failures": first_pass_failures,
                          "raw_candidate_pairs": len(pairs)}
-    log(out_dir, f"raw candidate pairs: {len(pairs)}")
+    log(out_dir, f"raw candidate pairs: {len(pairs)} (facet failures: first pass "
+                 f"{first_pass_failures}, after retry {facet_failures})")
 
     # 4. Records of each candidate pair.
     rows = []
@@ -633,6 +703,7 @@ def main(argv=None):
     ap.add_argument("--max-species", type=int, default=0, help="screen only the first N species (testing)")
     ap.add_argument("--min-interval", type=float, default=0.2, help="seconds between API calls")
     args = ap.parse_args(argv)
+    os.makedirs(args.out_dir, exist_ok=True)
     return run(args.out_dir, args.workers, args.max_species, args.min_interval)
 
 

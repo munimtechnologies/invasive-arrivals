@@ -3,6 +3,7 @@
 """Offline tests for arrivals.py (no network). Run: python -m unittest -v test_arrivals"""
 
 import io
+import threading
 import unittest
 import zipfile
 
@@ -150,6 +151,32 @@ class ScreenTests(unittest.TestCase):
         self.assertFalse(A.is_strong(record(media=[])))
         self.assertTrue(A.is_strong(record(media=[], basisOfRecord="PRESERVED_SPECIMEN")))
 
+    def test_detected_status_counts_as_present(self):
+        """ADDENDUM-2: GBIF now returns DETECTED / NOT_DETECTED (Darwin Core 2026)."""
+        self.assertTrue(A.qualifies(record(occurrenceStatus="DETECTED")))
+        self.assertTrue(A.is_strong(record(occurrenceStatus="DETECTED")))
+        self.assertTrue(A.qualifies(record(occurrenceStatus="detected")))
+        self.assertFalse(A.qualifies(record(occurrenceStatus="NOT_DETECTED")))
+        self.assertFalse(A.qualifies(record(occurrenceStatus="ABSENT")))
+        rec = record()
+        del rec["occurrenceStatus"]
+        self.assertTrue(A.qualifies(rec))
+        # The real record behind the DR Congo parthenium pilot flag, as GBIF serves it now.
+        real = {"key": 5760429725, "year": 2025, "eventDate": "2025-07-22T16:17:13",
+                "basisOfRecord": "HUMAN_OBSERVATION", "occurrenceStatus": "DETECTED",
+                "decimalLatitude": -2.50269, "decimalLongitude": 28.848787,
+                "issues": ["COORDINATE_ROUNDED", "CONTINENT_DERIVED_FROM_COORDINATES",
+                           "TAXON_ID_NOT_FOUND"],
+                "media": [{"type": "StillImage"}], "datasetKey": A.INAT_DATASET}
+        self.assertTrue(A.is_strong(real))
+
+    def test_probe_qualifying(self):
+        recs = [record(), record(occurrenceStatus="NOT_DETECTED"), record(year=2019),
+                record(occurrenceStatus="DETECTED")]
+        self.assertEqual(A.probe_qualifying(recs), 2)
+        self.assertEqual(A.probe_qualifying([]), 0)
+        self.assertEqual(A.probe_qualifying(None), 0)
+
     def test_parse_match_v1(self):
         ok = {"usageKey": 5, "speciesKey": 4407, "species": "Halyomorpha halys",
               "kingdom": "Animalia", "class": "Insecta", "matchType": "EXACT", "confidence": 99}
@@ -202,6 +229,61 @@ class ScreenTests(unittest.TestCase):
         empty = A.summarise_pair(sp, "MN", [record(occurrenceStatus="ABSENT")])
         self.assertEqual(empty["strength"], "none")
         self.assertFalse(empty["has_inaturalist"])
+
+
+class RetryPassTests(unittest.TestCase):
+    """ADDENDUM-2: one retry pass for species whose facet queries failed."""
+
+    def make_fetch(self, fail_times):
+        calls, lock = {}, threading.Lock()
+
+        def fetch(key):
+            with lock:
+                calls[key] = calls.get(key, 0) + 1
+                n = calls[key]
+            if n <= fail_times.get(key, 0):
+                return None, {"MN": 1}
+            return {"MN": 1}, {"MN": 1}
+        return fetch, calls
+
+    def test_retry_recovers_and_counts(self):
+        fetch, calls = self.make_fetch({"b": 1, "c": 99})
+        slept = []
+        results, first, still = A.screen_facets(["a", "b", "c"], fetch, workers=2,
+                                                pause=7, sleep=slept.append)
+        self.assertEqual(list(results), ["a", "b"])
+        self.assertEqual((first, still), (2, 1))
+        self.assertEqual(slept, [7])
+        self.assertEqual(calls, {"a": 1, "b": 2, "c": 2})
+
+    def test_no_failures_no_pause(self):
+        fetch, calls = self.make_fetch({})
+        slept = []
+        results, first, still = A.screen_facets(["b", "a"], fetch, workers=2,
+                                                pause=7, sleep=slept.append)
+        self.assertEqual(list(results), ["b", "a"])
+        self.assertEqual((first, still, slept), (0, 0, []))
+
+    def test_retry_uses_retry_fetch(self):
+        fetch, calls = self.make_fetch({"b": 99})
+        patient = []
+
+        def retry_fetch(key):
+            patient.append(key)
+            return {"MN": 2}, {"MN": 2}
+        results, first, still = A.screen_facets(["a", "b"], fetch, workers=1,
+                                                sleep=lambda s: None, retry_fetch=retry_fetch)
+        self.assertEqual(patient, ["b"])
+        self.assertEqual(calls, {"a": 1, "b": 1})
+        self.assertEqual(results["b"], ({"MN": 2}, {"MN": 2}))
+        self.assertEqual((first, still), (1, 0))
+
+    def test_progress_called(self):
+        fetch, _ = self.make_fetch({})
+        seen = []
+        A.screen_facets(["a"], fetch, workers=1, sleep=lambda s: None,
+                        progress=lambda i, n: seen.append((i, n)))
+        self.assertEqual(seen, [(0, 1)])
 
 
 if __name__ == "__main__":
